@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>paper-qa · 论文阅读问答</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+    background: #f6f7f9; color: #1f2329;
+    max-width: 860px; margin: 0 auto; padding: 20px 16px 60px;
+  }
+  header { text-align: center; margin-bottom: 18px; }
+  header h1 { font-size: 26px; }
+  header .sub { color: #667; font-size: 13px; margin-top: 6px; }
+  .card {
+    background: #fff; border: 1px solid #e3e6ea; border-radius: 10px;
+    padding: 14px 16px; margin-bottom: 14px;
+  }
+  .upload-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+  .chip {
+    border: 1px solid #d5dae0; border-radius: 14px; cursor: pointer;
+    background: #fff; color: #444; padding: 4px 12px; font-size: 13px;
+    max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .chip.on { background: #2563eb; color: #fff; border-color: #2563eb; }
+  button, .btn {
+    border: none; border-radius: 6px; cursor: pointer;
+    background: #2563eb; color: #fff; padding: 8px 14px; font-size: 14px;
+  }
+  button:hover { background: #1d4ed8; }
+  button:disabled { background: #9db4e8; cursor: default; }
+  .btn.ghost { background: #eef1f5; color: #333; }
+  select { padding: 7px 10px; border: 1px solid #d5dae0; border-radius: 6px; font-size: 14px; max-width: 320px; }
+  .status { font-size: 13px; color: #667; margin-top: 8px; min-height: 18px; }
+  .status.ok { color: #15803d; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 14px; }
+  .tab {
+    padding: 8px 18px; border-radius: 8px; cursor: pointer;
+    background: #eef1f5; font-size: 14px; user-select: none;
+  }
+  .tab.active { background: #2563eb; color: #fff; }
+  .pane { display: none; }
+  .pane.active { display: block; }
+  #chat { min-height: 260px; max-height: 480px; overflow-y: auto; }
+  .msg { margin-bottom: 14px; }
+  .msg .who { font-size: 12px; color: #889; margin-bottom: 4px; }
+  .bubble {
+    display: inline-block; max-width: 92%; padding: 10px 13px;
+    border-radius: 10px; font-size: 15px; line-height: 1.65;
+    white-space: pre-wrap; word-break: break-word;
+  }
+  .msg.user { text-align: right; }
+  .msg.user .bubble { background: #2563eb; color: #fff; text-align: left; }
+  .msg.assistant .bubble { background: #f0f2f5; }
+  .cite {
+    display: inline-block; background: #dbeafe; color: #1d4ed8;
+    border-radius: 5px; padding: 0 5px; font-size: 12px; margin: 0 2px;
+  }
+  .sources { font-size: 12px; color: #889; margin-top: 6px; }
+  .sources div { margin-bottom: 3px; }
+  .empty-hint { color: #99a; text-align: center; padding: 90px 0; font-size: 14px; line-height: 2; }
+  .input-bar { display: flex; gap: 8px; }
+  .input-bar input {
+    flex: 1; padding: 10px 12px; border: 1px solid #d5dae0; border-radius: 8px; font-size: 15px;
+  }
+  .note-progress { font-size: 13px; color: #556; margin: 8px 0; }
+  .points-roll {
+    background: #fafbfc; border: 1px solid #eef0f3; border-radius: 8px;
+    padding: 8px 12px; font-size: 12px; color: #778; max-height: 140px; overflow-y: auto;
+    margin-bottom: 10px; line-height: 1.8;
+  }
+  .section { margin-bottom: 12px; }
+  .section h3 {
+    font-size: 15px; margin-bottom: 4px; color: #1f2329;
+    border-left: 3px solid #2563eb; padding-left: 8px;
+  }
+  .section .body { font-size: 14px; line-height: 1.7; white-space: pre-wrap; color: #333; }
+  .think { color: #889; font-size: 13px; margin: 4px 0; }
+  .err { color: #dc2626; font-size: 14px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>📄 paper-qa · 论文阅读问答</h1>
+  <div class="sub">上传论文 PDF → 带页码引用的问答 + 四段式结构化笔记（回答句句标 [第X页]，可翻原文核对）</div>
+</header>
+
+<div class="card">
+  <div class="upload-row">
+    <input type="file" id="fileInput" accept=".pdf" style="display:none">
+    <button onclick="document.getElementById('fileInput').click()">📤 上传 PDF</button>
+    <button class="btn ghost" id="delBtn" onclick="deletePaper()" title="把选中的论文从知识库移除（文件移到 papers_deleted/ 可恢复）">🗑 移除所选</button>
+  </div>
+  <div class="chips" id="scopeChips"></div>
+  <div class="status" id="uploadStatus">检索范围：点选论文名可多选（用于对比提问），不选 = 全部论文；把 PDF 拖到页面任意位置也可上传</div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" data-pane="qa" onclick="switchTab('qa')">💬 问答</div>
+  <div class="tab" data-pane="note" onclick="switchTab('note')">📝 结构化笔记</div>
+</div>
+
+<div class="pane active" id="pane-qa">
+  <div class="card">
+    <div id="chat">
+      <div class="empty-hint" id="emptyHint">上传论文后开始提问<br><b>试试：这篇论文的数据集是在哪里收集的？</b></div>
+    </div>
+    <div class="input-bar" style="margin-top:10px">
+      <input id="question" placeholder="输入你的问题，回车发送…" onkeydown="if(event.key==='Enter')ask()">
+      <button id="askBtn" onclick="ask()">发送</button>
+    </div>
+  </div>
+</div>
+
+<div class="pane" id="pane-note">
+  <div class="card">
+    <div class="upload-row" style="margin-bottom:10px">
+      <select id="noteSel"></select>
+      <button id="genBtn" onclick="genNote()">生成笔记</button>
+      <button id="dlBtn" class="btn ghost" style="display:none" onclick="downloadNote()">⬇ 导出 Markdown</button>
+    </div>
+    <div class="note-progress" id="noteProgress"></div>
+    <div class="points-roll" id="pointsRoll" style="display:none"></div>
+    <div id="noteSections"></div>
+  </div>
+</div>
+
+<script>
+let papers = [];
+let noteSections = {};
+let selectedScopes = [];
+
+async function loadPapers() {
+  const res = await fetch('/papers');
+  const data = await res.json();
+  papers = data.papers || [];
+  selectedScopes = selectedScopes.filter(s => papers.includes(s));
+  fillSelects();
+}
+function shortName(p) { return p.replace(/\.pdf$/i, ''); }
+function makeChip(label, value) {
+  const c = document.createElement('button');
+  c.type = 'button';
+  c.textContent = label;
+  c.dataset.value = value;
+  c.className = 'chip' + (value === '' ? (selectedScopes.length === 0 ? ' on' : '') : (selectedScopes.includes(value) ? ' on' : ''));
+  c.onclick = () => {
+    if (value === '') { selectedScopes = []; }
+    else if (selectedScopes.includes(value)) { selectedScopes = selectedScopes.filter(v => v !== value); }
+    else { selectedScopes.push(value); }
+    refreshChips();
+  };
+  return c;
+}
+function refreshChips() {
+  document.querySelectorAll('#scopeChips .chip').forEach(c => {
+    const v = c.dataset.value;
+    c.classList.toggle('on', v === '' ? selectedScopes.length === 0 : selectedScopes.includes(v));
+  });
+}
+function fillSelects() {
+  const chips = document.getElementById('scopeChips');
+  chips.innerHTML = '';
+  chips.appendChild(makeChip('全部论文', ''));
+  papers.forEach(p => chips.appendChild(makeChip(shortName(p), p)));
+  const note = document.getElementById('noteSel');
+  const nk = note.value;
+  note.innerHTML = papers.map(p => `<option value="${p}"${p===nk?' selected':''}>${p}</option>`).join('');
+}
+async function deletePaper() {
+  if (selectedScopes.length === 0) { setStatus('请先点选要移除的论文（chips 蓝色为选中）', false); return; }
+  const names = selectedScopes.join('\n· ');
+  if (!confirm(`确定把下面 ${selectedScopes.length} 篇从知识库移除吗？PDF 会移到 papers_deleted/ 可恢复。\n· ${names}`)) return;
+  for (const name of selectedScopes) {
+    const res = await fetch('/delete', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name })
+    });
+    const data = await res.json();
+    if (data.error) { setStatus(data.error, false); continue; }
+    setStatus(`✅ 已移除 ${data.removed}（清理 ${data.chunks} 段）`, true);
+  }
+  await loadPapers();
+}
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.pane === name));
+  document.querySelectorAll('.pane').forEach(p => p.classList.toggle('active', p.id === 'pane-' + name));
+}
+
+/* ---------- 上传（渐进索引） ---------- */
+async function uploadFile(file) {
+  if (!file.name.toLowerCase().endsWith('.pdf')) { setStatus('仅支持 PDF 文件', false); return; }
+  setStatus(`正在解析 ${file.name} …`);
+  const fd = new FormData();
+  fd.append('file', file);
+  try {
+    const res = await fetch('/upload', { method: 'POST', body: fd });
+    const data = await res.json();
+    if (data.error) { setStatus(data.error, false); return; }
+    setStatus(`✅ ${data.name} 已解析：${data.pages} 页 / ${data.chunks} 块。正在后台建立向量索引（约 1 分钟），期间可先用关键词提问。`, true);
+    await loadPapers();
+    selectedScopes = [data.name];
+    refreshChips();
+    document.getElementById('noteSel').value = data.name;
+    document.getElementById('emptyHint') && document.getElementById('emptyHint').remove();
+  } catch (e) {
+    setStatus('上传失败：' + e.message, false);
+  }
+}
+function setStatus(text, ok) {
+  const el = document.getElementById('uploadStatus');
+  el.textContent = text;
+  el.className = 'status' + (ok ? ' ok' : '');
+}
+document.getElementById('fileInput').addEventListener('change', e => { if (e.target.files[0]) uploadFile(e.target.files[0]); });
+document.addEventListener('dragover', e => e.preventDefault());
+document.addEventListener('drop', e => {
+  e.preventDefault();
+  if (e.dataTransfer.files[0]) uploadFile(e.dataTransfer.files[0]);
+});
+
+/* ---------- 问答 ---------- */
+function addMsg(who) {
+  const chat = document.getElementById('chat');
+  const div = document.createElement('div');
+  div.className = 'msg ' + who;
+  div.innerHTML = `<div class="who">${who === 'user' ? '我' : 'paper-qa'}</div><div class="bubble"></div><div class="sources"></div>`;
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+  return div;
+}
+function escapeHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+function citeChips(text) {
+  return escapeHtml(text).replace(/\[第\d+页\]/g, m => `<span class="cite">${m}</span>`);
+}
+async function ask() {
+  const input = document.getElementById('question');
+  const q = input.value.trim();
+  if (!q) return;
+  input.value = '';
+  document.getElementById('askBtn').disabled = true;
+  const um = addMsg('user');
+  um.querySelector('.bubble').textContent = q;
+  const am = addMsg('assistant');
+  const bubble = am.querySelector('.bubble');
+  const sources = am.querySelector('.sources');
+  let full = '';
+  try {
+    const res = await fetch('/ask', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ question: q, scope: selectedScopes.length ? selectedScopes : null })
+    });
+    const reader = res.body.getReader();
+    const dec = new TextDecoder();
+    let buf = '';
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      let idx;
+      while ((idx = buf.indexOf('\n\n')) >= 0) {
+        const chunk = buf.slice(0, idx); buf = buf.slice(idx + 2);
+        for (const line of chunk.split('\n')) {
+          if (!line.startsWith('data: ')) continue;
+          const obj = JSON.parse(line.slice(6));
+          if (obj.type === 'thinking') {
+            bubble.textContent = '…' + obj.text;
+          } else if (obj.type === 'token') {
+            full += obj.text; bubble.textContent = full;
+          } else if (obj.type === 'chunks') {
+            sources.innerHTML = '<b>引用来源</b>' + obj.chunks.map(c =>
+              `<div>· ${c.doc}${c.page ? ' · 第' + c.page + '页' : ''}</div>`).join('');
+          } else if (obj.type === 'error') {
+            bubble.textContent = obj.text; bubble.className += ' err';
+          }
+        }
+      }
+    }
+    if (full) bubble.innerHTML = citeChips(full);
+  } catch (e) {
+    bubble.textContent = '请求失败：' + e.message;
+  }
+  document.getElementById('askBtn').disabled = false;
+  const chat = document.getElementById('chat');
+  chat.scrollTop = chat.scrollHeight;
+}
+
+/* ---------- 笔记 ---------- */
+async function genNote() {
+  const name = document.getElementById('noteSel').value;
+  if (!name) { alert('请先上传论文'); return; }
+  const btn = document.getElementById('genBtn');
+  btn.disabled = true;
+  document.getElementById('dlBtn').style.display = 'none';
+  noteSections = {};
+  document.getElementById('noteSections').innerHTML = '';
+  const prog = document.getElementById('noteProgress');
+  const roll = document.getElementById('pointsRoll');
+  roll.style.display = 'block'; roll.innerHTML = '';
+  prog.textContent = '正在逐页提炼要点…';
+  const sectionDivs = {};
+  try {
+    const res = await fetch('/note', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name })
+    });
+    const reader = res.body.getReader();
+    const dec = new TextDecoder();
+    let buf = '';
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      let idx;
+      while ((idx = buf.indexOf('\n\n')) >= 0) {
+        const chunk = buf.slice(0, idx); buf = buf.slice(idx + 2);
+        for (const line of chunk.split('\n')) {
+          if (!line.startsWith('data: ')) continue;
+          const obj = JSON.parse(line.slice(6));
+          if (obj.type === 'note_start') {
+            prog.textContent = `共 ${obj.pages} 页，逐页提炼要点…`;
+          } else if (obj.type === 'note_progress') {
+            prog.textContent = `已提炼 ${obj.done}/${obj.total} 页（最近完成：第${obj.page}页）`;
+            obj.points.forEach(p => {
+              const d = document.createElement('div');
+              d.textContent = `第${obj.page}页 · ${p}`;
+              roll.appendChild(d);
+            });
+            roll.scrollTop = roll.scrollHeight;
+          } else if (obj.type === 'note_header') {
+            const sec = obj.section;
+            const wrap = document.createElement('div');
+            wrap.className = 'section';
+            wrap.innerHTML = `<h3>${sec} <span style="font-size:12px;color:#889">生成中…</span></h3><div class="body"></div>`;
+            document.getElementById('noteSections').appendChild(wrap);
+            sectionDivs[sec] = wrap.querySelector('.body');
+            noteSections[sec] = '';
+          } else if (obj.type === 'note_token') {
+            noteSections[obj.section] = (noteSections[obj.section] || '') + obj.text;
+            if (sectionDivs[obj.section]) sectionDivs[obj.section].textContent = noteSections[obj.section];
+          } else if (obj.type === 'note_done') {
+            prog.textContent = '✅ 笔记生成完成';
+            document.getElementById('dlBtn').style.display = '';
+            document.querySelectorAll('.section h3 span').forEach(s => s.remove());
+            document.querySelectorAll('.section .body').forEach(b => {
+              if (b.textContent) b.innerHTML = citeChips(b.textContent);
+            });
+          } else if (obj.type === 'error') {
+            prog.textContent = '⚠ ' + obj.text;
+          }
+        }
+      }
+    }
+  } catch (e) {
+    prog.textContent = '生成失败：' + e.message;
+  }
+  btn.disabled = false;
+}
+function downloadNote() {
+  const name = document.getElementById('noteSel').value;
+  const lines = [`# 《${name}》结构化阅读笔记`, '', '> 由 paper-qa 自动生成，内容请以原文为准；文中 [第X页] 为 PDF 页码。', ''];
+  for (const sec of ['动机', '方法', '结果', '局限']) {
+    lines.push(`## ${sec}`, '', noteSections[sec] || '论文中未明确提及', '');
+  }
+  const blob = new Blob([lines.join('\n')], { type: 'text/markdown;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name.replace(/\.pdf$/i, '') + '-笔记.md';
+  a.click();
+}
+
+loadPapers();
+</script>
+</body>
+</html>

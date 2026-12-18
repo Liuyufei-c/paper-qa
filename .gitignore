@@ -1,0 +1,13 @@
+# 环境与密钥
+.venv/
+.env
+__pycache__/
+
+# 本地数据产物（可重建）
+chroma_db/
+bm25_index.json
+.model_cache/
+papers_deleted/
+
+# 论文 PDF（版权原因不入库，评测复现方法见 README）
+papers/*.pdf

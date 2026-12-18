@@ -1,0 +1,10 @@
+openai
+numpy
+python-dotenv
+chromadb
+fastembed
+fastapi
+uvicorn
+pymupdf
+python-docx
+python-multipart
