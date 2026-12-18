@@ -305,5 +305,6 @@ def note(payload: dict):
 if __name__ == "__main__":
     import uvicorn
 
-    print("paper-qa 网页版已启动：请在浏览器打开  http://127.0.0.1:8000")
-    uvicorn.run(app, host="127.0.0.1", port=8000)
+    print("paper-qa 网页版已启动：本机访问  http://127.0.0.1:8000")
+    print("同一 WiFi 的同学访问：http://<你电脑的局域网IP>:8000（ipconfig 可查）")
+    uvicorn.run(app, host="0.0.0.0", port=8000)
