@@ -2,7 +2,7 @@
 
 用法（在 paper-qa 目录下）：
     .venv/Scripts/python.exe pdf_loader.py
-扫描 papers/ 下所有 .pdf，打印每篇的页数、块数和首块预览。
+扫描 papers/ 下所有 .pdf,打印每篇的页数、块数和首块预览。
 """
 import os
 import sys
@@ -43,7 +43,7 @@ def main():
     pdf_dir = "papers"
     pdf_files = sorted(f for f in os.listdir(pdf_dir) if f.lower().endswith(".pdf"))
     if not pdf_files:
-        print(f"{pdf_dir}/ 下没有 PDF，请先放入测试论文")
+        print(f"{pdf_dir}/ 下没有 PDF,请先放入测试论文")
         return
     for fname in pdf_files:
         path = os.path.join(pdf_dir, fname)
