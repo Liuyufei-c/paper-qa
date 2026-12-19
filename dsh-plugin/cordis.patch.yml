@@ -1,0 +1,8 @@
+# dsh-tool-paper-qa 的 bundle 层：把四个论文工具挂进 profile
+
+- insert:
+    - id: tool-paper-qa
+      name: 'dsh-tool-paper-qa'
+      # 可选：自定义 paper-qa 后端地址（默认 http://127.0.0.1:8000）
+      # config:
+      #   baseUrl: 'http://127.0.0.1:8000'
