@@ -11,3 +11,7 @@ papers_deleted/
 
 # 论文 PDF（版权原因不入库，评测复现方法见 README）
 papers/*.pdf
+
+# 内部备考材料(仅本地保留,不上公开仓库)
+docs/演示作战手册.md
+docs/面试故事素材.md
