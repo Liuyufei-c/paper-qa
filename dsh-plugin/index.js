@@ -1,11 +1,12 @@
 /**
  * dsh-tool-paper-qa — 论文阅读问答工具（薄壳，调本地 paper-qa 后端）。
  *
- * 提供四个模型可见工具：
+ * 提供五个模型可见工具：
  * - paper_upload：把本地 PDF 上传到论文知识库
  * - paper_list：列出知识库中的论文
  * - paper_ask：向知识库提问，返回带 [第X页] 页码引用的回答（可核验）
  * - paper_note：生成四段式结构化笔记（动机/方法/结果/局限，每句带页码）
+ * - paper_remove：从知识库移除一篇论文（PDF 移到可恢复目录）
  *
  * 后端默认地址 http://127.0.0.1:8000，可通过插件配置 baseUrl 覆盖。
  */
@@ -167,7 +168,9 @@ export function apply(ctx, config) {
       '向论文知识库提问。回答基于论文原文，每个结论后标注 [第X页] 页码引用，可翻原文核对，不会编造。'
       + '当用户就某篇论文提问（如方法、数据集、实验结果、局限）时使用。'
       + 'paper 参数传论文名可限定只检索该篇（用 paper_list 查准确名称）；不传则检索全部论文，'
-      + '此时问题里应点明论文名。多篇对比可反复调用本工具后归纳。',
+      + '此时问题里应点明论文名。多篇对比可反复调用本工具后归纳。'
+      + '调用纪律：把要问的要点合并进一次调用，严禁为同一问题拆成多个子问题重复调用；'
+      + '获得结果后直接组织回答，除非结果明显缺失否则不要再次调用。',
     parameters: {
       question: {
         type: 'string',
@@ -190,10 +193,41 @@ export function apply(ctx, config) {
   }))
 
   ctx.tools.register(defineTool({
+    name: 'paper_remove',
+    description:
+      '从论文知识库移除一篇论文（清理索引，PDF 移到可恢复目录）。'
+      + '仅当用户明确要求删除/移除某篇论文时使用；执行前应先向用户确认。',
+    parameters: {
+      paper: {
+        type: 'string',
+        required: true,
+        description: '要移除的论文文件名（与 paper_list 输出一致）。',
+      },
+    },
+    output: {
+      schema: { type: 'string' },
+      render: (_args, value) => [{ type: 'text', text: value }],
+    },
+    timeoutMs: 30_000,
+    async execute(args, exec) {
+      const resp = await fetch(baseUrl + '/delete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: args.paper }),
+        signal: exec.signal,
+      })
+      const result = await resp.json()
+      if (result.error) throw new Error(result.error)
+      return `✅ 已移除 ${result.removed}（清理 ${result.chunks} 段）。PDF 已移到 papers_deleted/ 可恢复。`
+    },
+  }))
+
+  ctx.tools.register(defineTool({
     name: 'paper_note',
     description:
       '为一篇论文生成四段式结构化笔记（动机/方法/结果/局限），每个事实性陈述后带 [第X页] 页码引用，'
-      + '以 Markdown 输出。当用户要求总结论文、生成阅读笔记、整理综述素材时使用。',
+      + '以 Markdown 输出。仅当用户明确要求"生成笔记/总结成笔记"时使用；'
+      + '普通问答一律用 paper_ask，不要同时调用本工具。',
     parameters: {
       paper: {
         type: 'string',

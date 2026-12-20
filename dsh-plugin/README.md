@@ -2,7 +2,7 @@
 
 DeepSeek Harness 插件:论文阅读问答(薄壳,调用本地 paper-qa 后端)。
 
-提供四个模型可见工具:`paper_upload`(上传 PDF)、`paper_list`(列出论文)、`paper_ask`(带 [第X页] 页码引用的问答)、`paper_note`(四段式结构化笔记)。
+提供五个模型可见工具:`paper_upload`(上传 PDF)、`paper_list`(列出论文)、`paper_ask`(带 [第X页] 页码引用的问答)、`paper_note`(四段式结构化笔记)、`paper_remove`(移除论文)。
 
 ## 安装
 
@@ -30,8 +30,8 @@ dsh plugin --profile sdk-minimal add file:C:/Users/刘雨菲/Desktop/paper-qa/ds
 ## 使用
 
 ```powershell
-# 用自定义系统提示词运行(告诉模型何时用 paper-qa 工具)
-$env:DSH_SYSTEM_PROMPT = "你是一个论文阅读助手。用户让你读论文时:用 paper_upload 上传,paper_ask 提问(回答带 [第X页] 页码引用,可核验),paper_note 生成四段式笔记(动机/方法/结果/局限)。引用页码要原样呈现给用户。"
+# 用自定义系统提示词运行(告诉模型何时用 paper-qa 工具,并约束调用纪律)
+$env:DSH_SYSTEM_PROMPT = "你是论文阅读助手。规则:1. 用户问论文内容时,直接用 paper_ask 一次性问清(要点合并进一次调用),严禁为同一问题拆成多个子问题重复调用;2. 仅在用户明确要求生成笔记时用 paper_note,普通问答不要调用它;3. 回答简洁准确优先,带 [第X页] 页码引用,不要过度展开;4. 用户问题已含论文名时直接调工具,不必先 paper_list。"
 
 python python/sdk/examples/minimal.py `
   --workspace C:\work\disposable-workspace `

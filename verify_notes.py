@@ -2,7 +2,7 @@
 
 原理：把句子切成关键词（中文二字组 + 英文词 + 数字），看引用页的原文能覆盖多少。
 LLM 生成笔记会改写原文，重合度天然不到 100%，这里只揪低分句（<0.3 打 ⚠）供人工复核。
-用法：python verify_notes.py [论文名关键词，可省]
+用法:python verify_notes.py [论文名关键词，可省]
 """
 import glob
 import os

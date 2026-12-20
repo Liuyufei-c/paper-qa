@@ -305,6 +305,15 @@ def note(payload: dict):
 if __name__ == "__main__":
     import uvicorn
 
+    def _warmup():
+        """启动即预热:后台加载嵌入模型并做一次空嵌入,首次提问不再等 40 秒冷启动。"""
+        try:
+            rag_lib.embed_texts_local(["预热"])
+            print("✓ 嵌入模型已预热,检索就绪")
+        except Exception as e:
+            print(f"预热失败(不影响使用,首次提问会慢): {e}")
+
+    threading.Thread(target=_warmup, daemon=True).start()
     print("paper-qa 网页版已启动：本机访问  http://127.0.0.1:8000")
     print("同一 WiFi 的同学访问：http://<你电脑的局域网IP>:8000（ipconfig 可查）")
     uvicorn.run(app, host="0.0.0.0", port=8000)
