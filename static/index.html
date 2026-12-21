@@ -96,7 +96,7 @@
     <button class="btn ghost" id="delBtn" onclick="deletePaper()" title="把选中的论文从知识库移除（文件移到 papers_deleted/ 可恢复）">🗑 移除所选</button>
   </div>
   <div class="chips" id="scopeChips"></div>
-  <div class="status" id="uploadStatus">检索范围：点选论文名可多选（用于对比提问），不选 = 全部论文；把 PDF 拖到页面任意位置也可上传</div>
+  <div class="status" id="uploadStatus">检索范围：点选论文名限定检索，不选 = 全部论文；把 PDF 拖到页面任意位置也可上传</div>
 </div>
 
 <div class="tabs">
@@ -178,7 +178,7 @@ function fillSelects() {
   if (papers.length === 0) {
     setStatus('知识库还是空的——第一步:上传 PDF 开始(可以直接拖拽到页面任意位置)', false);
   } else if (status.textContent.startsWith('知识库还是空的')) {
-    setStatus('检索范围:点选论文名可多选(对比提问),不选 = 全部论文;把 PDF 拖到页面任意位置也可上传', true);
+    setStatus('检索范围:点选论文名限定检索,不选 = 全部论文;把 PDF 拖到页面任意位置也可上传', true);
   }
   const note = document.getElementById('noteSel');
   const nk = note.value;
