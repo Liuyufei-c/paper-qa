@@ -26,6 +26,7 @@
     max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
   .chip.on { background: #2563eb; color: #fff; border-color: #2563eb; }
+  .chip-hint { font-size: 12px; color: #889; padding: 4px 2px; }
   button, .btn {
     border: none; border-radius: 6px; cursor: pointer;
     background: #2563eb; color: #fff; padding: 8px 14px; font-size: 14px;
@@ -166,6 +167,19 @@ function fillSelects() {
   chips.innerHTML = '';
   chips.appendChild(makeChip('全部论文', ''));
   papers.forEach(p => chips.appendChild(makeChip(shortName(p), p)));
+  if (papers.length >= 2) {
+    const hint = document.createElement('span');
+    hint.className = 'chip-hint';
+    hint.textContent = '💡 点选多篇论文,可以对比提问';
+    chips.appendChild(hint);
+  }
+  // 空库引导:没有论文时给"第一步"提示,有了就恢复默认文案
+  const status = document.getElementById('uploadStatus');
+  if (papers.length === 0) {
+    setStatus('知识库还是空的——第一步:上传 PDF 开始(可以直接拖拽到页面任意位置)', false);
+  } else if (status.textContent.startsWith('知识库还是空的')) {
+    setStatus('检索范围:点选论文名可多选(对比提问),不选 = 全部论文;把 PDF 拖到页面任意位置也可上传', true);
+  }
   const note = document.getElementById('noteSel');
   const nk = note.value;
   note.innerHTML = papers.map(p => `<option value="${p}"${p===nk?' selected':''}>${p}</option>`).join('');
