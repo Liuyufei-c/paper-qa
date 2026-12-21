@@ -70,6 +70,12 @@ def papers():
     return {"papers": names}
 
 
+@app.get("/status")
+def status():
+    """渐进索引进度：pending 为向量索引尚未建完的论文名。前端轮询它展示「就绪」信号。"""
+    return {"pending": list(PENDING)}
+
+
 @app.post("/upload")
 async def upload(file: UploadFile = File(...)):
     fname = os.path.basename(file.filename or "paper.pdf")

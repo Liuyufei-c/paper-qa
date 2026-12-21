@@ -205,6 +205,7 @@ async function uploadFile(file) {
     await loadPapers();
     selectedScopes = [data.name];
     refreshChips();
+    pollIndexReady(data.name, 0);
     document.getElementById('noteSel').value = data.name;
     document.getElementById('emptyHint') && document.getElementById('emptyHint').remove();
   } catch (e) {
@@ -215,6 +216,18 @@ function setStatus(text, ok) {
   const el = document.getElementById('uploadStatus');
   el.textContent = text;
   el.className = 'status' + (ok ? ' ok' : '');
+}
+async function pollIndexReady(name, tries) {
+  // 轮询后端:向量索引建完后,把"建立中"的状态升级为"就绪"
+  try {
+    const res = await fetch('/status');
+    const data = await res.json();
+    if (!(data.pending || []).includes(name)) {
+      setStatus(`✅ 索引就绪，${name} 的完整检索已可用。`, true);
+      return;
+    }
+  } catch (e) { /* 后端暂时不可达,下次轮询再试 */ }
+  if (tries < 24) setTimeout(() => pollIndexReady(name, tries + 1), 5000);
 }
 document.getElementById('fileInput').addEventListener('change', e => { if (e.target.files[0]) uploadFile(e.target.files[0]); });
 document.addEventListener('dragover', e => e.preventDefault());
